@@ -1,0 +1,23 @@
+" Проверка вложенных констант
+
+set PORT = 8080
+set HOST = [[localhost]]
+
+set SETTINGS = {
+    HOST = ^(HOST),
+    PORT = ^(PORT)
+}
+
+set DEFAULTPORT = ^(PORT)
+
+{
+    SERVER = ^(SETTINGS),
+
+    CLIENT = ^(SETTINGS),
+
+    NETWORK = {
+        CONNECTION = {
+            PORT = ^(DEFAULTPORT)
+        }
+    }
+}

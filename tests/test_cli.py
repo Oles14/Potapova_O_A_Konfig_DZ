@@ -55,3 +55,34 @@ def test_dictionary_error(tmp_path):
     assert result.returncode == 1
     assert "Syntax error" in result.stderr
     assert not output.exists()
+
+
+def test_constant_yaml_output(tmp_path):
+    """Проверяет подстановку констант в YAML."""
+    output = tmp_path / "result.yaml"
+    text = "set PORT = 8080\n{SERVER = {PORT = ^(PORT)}}"
+    result = run_cli(text, output)
+
+    assert result.returncode == 0
+    data = yaml.safe_load(output.read_text(encoding="utf-8"))
+    assert data == {"SERVER": {"PORT": 8080}}
+
+
+def test_constant_error(tmp_path):
+    """Проверяет сообщение о неизвестной константе."""
+    output = tmp_path / "result.yaml"
+    result = run_cli("^(UNKNOWN)", output)
+
+    assert result.returncode == 1
+    assert "Constant error: Constant UNKNOWN is not defined" in result.stderr
+    assert not output.exists()
+
+
+def test_duplicate_constant_error(tmp_path):
+    """Проверяет повторное объявление константы."""
+    output = tmp_path / "result.yaml"
+    result = run_cli("set A = 1\nset A = 2\n^(A)", output)
+
+    assert result.returncode == 1
+    assert "already defined" in result.stderr
+    assert not output.exists()

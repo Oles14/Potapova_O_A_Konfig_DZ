@@ -1,0 +1,13 @@
+" Проверка объявления и вычисления констант
+
+set PORT = 8080
+set HOST = [[localhost]]
+set TIMEOUT = 30
+set RATE = 0.5
+
+{
+    PORT = ^(PORT),
+    HOST = ^(HOST),
+    TIMEOUT = ^(TIMEOUT),
+    RATE = ^(RATE)
+}

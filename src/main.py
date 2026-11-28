@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 from lark.exceptions import LarkError
 
-from src.parser import parse_config
+from src.parser import ConfigError, parse_config
 
 
 def main():
@@ -21,6 +21,10 @@ def main():
         data = parse_config(text)
         result = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
         args.output.write_text(result, encoding="utf-8")
+
+    except ConfigError as error:
+        print(f"Constant error: {error}", file=sys.stderr)
+        return 1
 
     except LarkError as error:
         print(f"Syntax error: {error}", file=sys.stderr)
