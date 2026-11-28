@@ -34,3 +34,24 @@ def test_syntax_error(tmp_path):
     assert result.returncode != 0
     assert "Syntax error" in result.stderr
     assert not output.exists()
+
+
+def test_nested_yaml_output(tmp_path):
+    """Проверяет преобразование вложенного словаря в YAML."""
+    output = tmp_path / "result.yaml"
+    text = "{SERVER = {HOST = [[localhost]], PORT = 8080}}"
+    result = run_cli(text, output)
+
+    assert result.returncode == 0
+    data = yaml.safe_load(output.read_text(encoding="utf-8"))
+    assert data == {"SERVER": {"HOST": "localhost", "PORT": 8080}}
+
+
+def test_dictionary_error(tmp_path):
+    """Проверяет ошибку при неправильном имени."""
+    output = tmp_path / "result.yaml"
+    result = run_cli("{port = 8080}", output)
+
+    assert result.returncode == 1
+    assert "Syntax error" in result.stderr
+    assert not output.exists()

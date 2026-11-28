@@ -1,0 +1,20 @@
+" Проверка вложенных словарей
+
+{
+    SERVER = {
+        HOST = [[localhost]],
+        PORT = 8080
+    },
+
+    DATABASE = {
+        HOST = [[localhost]],
+        PORT = 5432,
+        CONNECTIONS = 100
+    },
+
+    SETTINGS = {
+        NETWORK = {
+            TIMEOUT = 30
+        }
+    }
+}
