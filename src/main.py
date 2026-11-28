@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 from lark.exceptions import LarkError
 
-from src.parser import ConfigError, parse_config
+from src.parser import ConfigError, NumberError, parse_config
 
 
 def main():
@@ -24,6 +24,10 @@ def main():
 
     except ConfigError as error:
         print(f"Constant error: {error}", file=sys.stderr)
+        return 1
+
+    except NumberError as error:
+        print(f"Number error: {error}", file=sys.stderr)
         return 1
 
     except LarkError as error:

@@ -1,6 +1,7 @@
 """Синтаксический анализ учебного языка."""
 
 from copy import deepcopy
+from math import isfinite
 
 from lark import Lark, Transformer
 from lark.exceptions import VisitError
@@ -9,7 +10,7 @@ from lark.exceptions import VisitError
 GRAMMAR = r"""
     start: declaration* value
 
-    declaration: "set" NAME "=" value
+    declaration: _SET NAME "=" value
 
     ?value: NUMBER -> number
           | STRING -> string
@@ -20,8 +21,9 @@ GRAMMAR = r"""
     dictionary: "{" (pair ("," pair)* ","?)? "}"
     pair: NAME "=" value
 
+    _SET: /set(?=\s|")/
     NAME: /[A-Z]+/
-    NUMBER: /-?(\d+\.\d*|\.\d+|\d+)([eE][-+]?\d+)?/
+    NUMBER: /-?(\d+\.\d*|\.\d+|\d+)([eE][-+]?\d+)?(?=$|[\s,}"])/
     STRING: /\[\[(?s:.*?)\]\]/
     COMMENT: /"[^\r\n]*/
 
@@ -37,6 +39,10 @@ class ConfigError(ValueError):
     """Ошибка при работе с константами."""
 
 
+class NumberError(ValueError):
+    """Число невозможно представить в поддерживаемом формате."""
+
+
 class ValueTransformer(Transformer):
     """Преобразует дерево разбора в значения Python."""
 
@@ -46,13 +52,20 @@ class ValueTransformer(Transformer):
         self.constants = {}
 
     def number(self, items):
-        """Преобразует числовой литерал в int или float."""
+        """Преобразует число и проверяет допустимый диапазон."""
         text = str(items[0])
 
-        if "." in text or "e" in text.lower():
-            return float(text)
+        try:
+            if "." not in text and "e" not in text.lower():
+                return int(text)
+            value = float(text)
+        except ValueError as error:
+            raise NumberError("Number is outside supported range") from error
 
-        return int(text)
+        if not isfinite(value):
+            raise NumberError("Number is outside supported range")
+
+        return value
 
     def string(self, items):
         """Удаляет ограничители строки."""
@@ -69,20 +82,27 @@ class ValueTransformer(Transformer):
 
     def declaration(self, items):
         """Сохраняет объявленную константу."""
-        name, value = items
-        name = str(name)
+        token, value = items
+        name = str(token)
 
         if name in self.constants:
-            raise ConfigError(f"Constant {name} is already defined")
+            raise ConfigError(
+                f"Constant {name} is already defined "
+                f"(line {token.line}, column {token.column})"
+            )
 
         self.constants[name] = value
 
     def reference(self, items):
         """Возвращает значение ранее объявленной константы."""
-        name = str(items[0])
+        token = items[0]
+        name = str(token)
 
         if name not in self.constants:
-            raise ConfigError(f"Constant {name} is not defined")
+            raise ConfigError(
+                f"Constant {name} is not defined "
+                f"(line {token.line}, column {token.column})"
+            )
 
         return deepcopy(self.constants[name])
 
@@ -98,6 +118,6 @@ def parse_config(text):
     try:
         return ValueTransformer().transform(tree)
     except VisitError as error:
-        if isinstance(error.orig_exc, ConfigError):
+        if isinstance(error.orig_exc, (ConfigError, NumberError)):
             raise error.orig_exc from None
         raise
